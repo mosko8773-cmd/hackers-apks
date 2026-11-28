@@ -1,0 +1,92 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "google-dns",
+        "type": "udp",
+        "server": "8.8.8.8",
+        "server_port": 53
+      },
+      {
+        "tag": "local-dns",
+        "type": "local"
+      }
+    ],
+    "rules": [
+      {
+        "outbound": "any",
+        "server": "local-dns"
+      }
+    ],
+    "final": "google-dns"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "tun0",
+      "address": [
+        "172.19.0.1/30"
+      ],
+      "mtu": 9000,
+      "auto_route": true,
+      "strict_route": true,
+      "stack": "system"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "hysteria2",
+      "tag": "proxy",
+      "server": "proxy-eu.dripwire.cc",
+      "server_port": 443,
+      "password": "2936060452:292dbda85d7383fa",
+      "tls": {
+        "enabled": true,
+        "server_name": "proxy-eu.dripwire.cc",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "network": "tcp",
+        "port_range": [
+          "39000:39999"
+        ],
+        "outbound": "proxy"
+      },
+      {
+        "network": "udp",
+        "port_range": [
+          "10000:10999"
+        ],
+        "outbound": "proxy"
+      }
+    ],
+    "auto_detect_interface": true,
+    "final": "direct"
+  }
+}
